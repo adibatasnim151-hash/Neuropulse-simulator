@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeuroPulse: Clinical Action Potential & Neuro-Pharmacology Simulator</title>
+    <script src="https://jsdelivr.net"></script>
+    <style>
+        :root {
+            --bg: #0b0f19;
+            --card: #131b2e;
+            --text: #e2e8f0;
+            --accent: #38bdf8;
+            --success: #10b981;
+        }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .container { max-width: 1100px; margin: 0 auto; }
+        header {
+            text-align: center;
+            padding: 20px 0;
+            border-bottom: 1px solid #1e293b;
+            margin-bottom: 25px;
+        }
+        h1 { color: var(--accent); margin: 0; font-size: 2rem; }
+        .subtitle { color: #94a3b8; font-size: 1rem; margin-top: 5px; }
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+        }
+        @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+        .card {
+            background: var(--card);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #1e293b;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+        .control-group { margin-bottom: 18px; }
+        label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 0.9rem; }
+        select, input[type="range"] {
+            width: 100%;
+            padding: 8px;
+            border-radius: 6px;
+            background: #0f172a;
+            color: var(--text);
+            border: 1px solid #334155;
+        }
+        .val-badge {
+            float: right;
+            background: #1e293b;
+            padding: 2px 8px;
+            border-radius: 4px;
+            color: var(--accent);
+            font-size: 0.85rem;
+        }
+        .info-box {
+            background: #0f172a;
+            padding: 15px;
+            border-left: 4px solid var(--accent);
+            border-radius: 6px;
+            margin-top: 15px;
+            font-size: 0.9rem;
+        }
+        .references {
+            margin-top: 30px;
+            font-size: 0.85rem;
+            color: #94a3b8;
+        }
+        .references h3 { color: var(--text); }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>🧠 NeuroPulse: Clinical Neural Firing Simulator</h1>
+        <div class="subtitle">Computational Modeling of Hodgkin-Huxley Dynamics in Neurological Disorders & Pharmacology</div>
+    </header>
+
+    <div class="grid">
+        <div class="card">
+            <h3>Clinical & Ion Controls</h3>
+            
+            <div class="control-group">
+                <label for="preset">Select Neurological State / Drug:</label>
+                <select id="preset" onchange="applyPreset()">
+                    <option value="healthy">Healthy Neuron (Baseline)</option>
+                    <option value="epilepsy">Epilepsy (Hyperexcitability / Na+ Channel Mutation)</option>
+                    <option value="ms">Multiple Sclerosis (Demyelination / K+ Leak)</option>
+                    <option value="lidocaine">Local Anesthesia (Lidocaine / Na+ Blockade)</option>
+                    <option value="hyperkalemia">Hyperkalemia (Elevated Extracellular K+)</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label>Sodium Conductance (gNa - Depolarization) <span class="val-badge" id="naVal">120 mS/cm²</span></label>
+                <input type="range" id="gNa" min="10" max="200" value="120" oninput="updateSim()">
+            </div>
+
+            <div class="control-group">
+                <label>Potassium Conductance (gK - Repolarization) <span class="val-badge" id="kVal">36 mS/cm²</span></label>
+                <input type="range" id="gK" min="10" max="80" value="36" oninput="updateSim()">
+            </div>
+
+            <div class="control-group">
+                <label>Stimulus Current (I_ext) <span class="val-badge" id="stimVal">10 µA/cm²</span></label>
+                <input type="range" id="stim" min="0" max="30" value="10" oninput="updateSim()">
+            </div>
+
+            <div class="info-box" id="clinicalNote">
+                <strong>Healthy Baseline:</strong> Normal voltage-gated Na+ influx triggers rapid depolarization (+30 mV), followed by K+ efflux restoring resting potential (-65 mV).
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Membrane Potential (mV) vs. Time (ms) — Healthy vs. Simulated</h3>
+            <canvas id="neuralChart" height="140"></canvas>
+            <div class="info-box" style="border-left-color: var(--success); margin-top: 20px;">
+                <strong>Biophysical Interpretation:</strong> Compare the dashed baseline curve (Healthy Neuron) against the solid simulated curve to observe firing frequency, amplitude loss, or conduction block.
+            </div>
+        </div>
+    </div>
+
+    <div class="card references">
+        <h3>Scientific Methodology & Peer-Reviewed References</h3>
+        <p>This simulation implements a Hodgkin-Huxley conductance-based differential equation model to demonstrate membrane excitability across clinical pathologies:</p>
+        <ul>
+            <li>Hodgkin, A. L., & Huxley, A. F. (1952). A quantitative description of membrane current and its application to conduction and excitation in nerve. <em>The Journal of Physiology</em>, 117(4), 500–544.</li>
+            <li>Catterall, W. A. (2014). Sodium channels, inherited epilepsy, and antiepileptic drugs. <em>Annual Review of Pharmacology and Toxicology</em>, 54, 317–338.</li>
+            <li>Waxman, S. G. (2006). Axonal conduction and injury in multiple sclerosis: the role of sodium channels. <em>Nature Reviews Neuroscience</em>, 7(12), 932–941.</li>
+            <li>Sheets, M. F., & Hanck, D. A. (2003). Molecular action of lidocaine on the voltage sensors of sodium channels. <em>Journal of General Physiology</em>, 121(2), 163–175.</li>
+        </ul>
+    </div>
+</div>
+
+<script>
+    const ctx = document.getElementById('neuralChart').getContext('2d');
+    
+    function simulateHH(gNaMax, gKMax, I_ext) {
+        let V = -65.0;
+        let m = 0.05, h = 0.6, n = 0.32;
+        const dt = 0.05;
+        const steps = 1000;
+        const data = [];
+        const gL = 0.3, ENa = 50.0, EK = -77.0, EL = -54.4, Cm = 1.0;
+
+        for (let i = 0; i < steps; i++) {
+            let t = i * dt;
+            let I = (t >= 5 && t <= 45) ? I_ext : 0;
+
+            let alphaM = (0.1 * (V + 40)) / (1 - Math.exp(-(V + 40) / 10));
+            let betaM = 4.0 * Math.exp(-(V + 65) / 18);
+            let alphaH = 0.07 * Math.exp(-(V + 65) / 20);
+            let betaH = 1 / (1 + Math.exp(-(V + 35) / 10));
+            let alphaN = (0.01 * (V + 55)) / (1 - Math.exp(-(V + 55) / 10));
+            let betaN = 0.125 * Math.exp(-(V + 65) / 80);
+
+            if (isNaN(alphaM)) alphaM = 1.0;
+            if (isNaN(alphaN)) alphaN = 0.1;
+
+            m += dt * (alphaM * (1 - m) - betaM * m);
+            h += dt * (alphaH * (1 - h) - betaH * h);
+            n += dt * (alphaN * (1 - n) - betaN * n);
+
+            let INa = gNaMax * Math.pow(m, 3) * h * (V - ENa);
+            let IK = gKMax * Math.pow(n, 4) * (V - EK);
+            let IL = gL * (V - EL);
+
+            V += dt * ((I - INa - IK - IL) / Cm);
+            if (i % 5 === 0) data.push(Number(V.toFixed(2)));
+        }
+        return data;
+    }
+
+    const labels = Array.from({length: 200}, (_, i) => (i * 0.25).toFixed(1) + ' ms');
+    const baselineData = simulateHH(120, 36, 10);
+
+    const chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: 'Simulated Neuron (mV)',
+                    data: baselineData,
+                    borderColor: '#38bdf8',
+                    borderWidth: 2.5,
+                    pointRadius: 0,
+                    tension: 0.2
+                },
+                {
+                    label: 'Healthy Baseline (mV)',
+                    data: baselineData,
+                    borderColor: '#64748b',
+                    borderWidth: 1.5,
+                    borderDash:,
+                    pointRadius: 0,
+                    tension: 0.2
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: { min: -90, max: 60, grid: { color: '#1e293b' }, ticks: { color: '#94a3b8' } },
+                x: { grid: { display: false }, ticks: { color: '#94a3b8', maxTicksLimit: 10 } }
+            },
+            plugins: { legend: { labels: { color: '#e2e8f0' } } }
+        }
+    });
+
+    const notes = {
+        healthy: "<strong>Healthy Baseline:</strong> Normal voltage-gated Na+ influx triggers rapid depolarization (+30 mV), followed by K+ efflux restoring resting potential (-65 mV).",
+        epilepsy: "<strong>Epilepsy (Hyperexcitability):</strong> Gain-of-function Na+ channel mutations cause rapid, repetitive high-frequency firing (seizure-like bursting).",
+        ms: "<strong>Multiple Sclerosis (Demyelination):</strong> Loss of myelin exposes excessive K+ channels, leaking current and causing action potential amplitude drop and conduction failure.",
+        lidocaine: "<strong>Local Anesthesia (Lidocaine):</strong> Blocks voltage-gated Na+ channels, preventing threshold depolarization and stopping pain signal transmission.",
+        hyperkalemia: "<strong>Hyperkalemia:</strong> Elevated extracellular K+ disrupts repolarization, initially lowering threshold before causing depolarization block."
+    };
+
+    function applyPreset() {
+        const p = document.getElementById('preset').value;
